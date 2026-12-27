@@ -141,6 +141,21 @@ public sealed class OsapClient : IDisposable
             && status.TryGetProperty("until", out var until) && until.ValueKind == JsonValueKind.String && until.TryGetDateTimeOffset(out var end)
             && (now ?? DateTimeOffset.UtcNow) < end;
 
+    /// <summary>Say how much this agent used. After an error, send the same records with the same IDs again: each ID counts once. (OSAP v1.2)</summary>
+    public Task<JsonDocument> ReportUsageAsync(IEnumerable<OsapUsageRecord> records, CancellationToken cancellationToken = default)
+    {
+        var list = records.ToArray();
+        if (list.Length is < 1 or > 500)
+        {
+            throw new ArgumentException("One usage report holds 1 to 500 records.");
+        }
+        foreach (var record in list)
+        {
+            record.Check();
+        }
+        return SendJsonAsync(HttpMethod.Post, $"/osap/v1/{_tenantId}/usage", new { records = list }, cancellationToken);
+    }
+
     public Task<JsonDocument> HandoffCapsuleAsync(object capsule, CancellationToken cancellationToken = default)
         => SendJsonAsync(HttpMethod.Post, $"/osap/v1/{_tenantId}/capsules/handoff", capsule, cancellationToken);
 

@@ -171,4 +171,42 @@ foreach (var no in new[]
 }
 Console.WriteLine("[PASS] Test 4: Permit rule verified");
 
-Console.WriteLine("All 4 C# OSAP SDK tests passed.");
+// Test 5: Usage reports (v1.2): numbers only, and a wrong record never leaves the agent
+var usage = new UsageHandler();
+using (var http = new HttpClient(usage))
+using (var agent = new OsapClient("https://control-plane.example.com", "t1", "orders-sre", oidcBearerToken: "own", httpClient: http))
+{
+    var job = new OsapUsageRecord { Id = "job-1", At = new DateTimeOffset(2026, 1, 31, 9, 41, 0, TimeSpan.Zero), WorkSeconds = 640, Investigations = 1 };
+    using var saved = await agent.ReportUsageAsync([new() { Id = "call-1", Model = "example-model", TokensIn = 5200, TokensOut = 900 }, job]);
+    Assert(saved.RootElement.GetProperty("accepted").GetInt32() == 2, "Expected 2 accepted records");
+    Assert(usage.Seen.Count == 1 && usage.Seen[0] == """POST /osap/v1/t1/usage {"records":[{"id":"call-1","model":"example-model","tokens_in":5200,"tokens_out":900},{"id":"job-1","at":"2026-01-31T09:41:00+00:00","work_seconds":640,"investigations":1}]}""", $"Unexpected usage request: {string.Join(" | ", usage.Seen)}");
+    foreach (var bad in new OsapUsageRecord[][]
+    {
+        [],
+        [new() { Id = "", WorkSeconds = 5 }],
+        [new() { Id = "a", TokensIn = 5, WorkSeconds = 5 }],
+        [new() { Id = "a", TokensCached = 5, WorkSeconds = 5 }],
+        [new() { Id = "a", Model = "m" }],
+        Enumerable.Repeat(job, 501).ToArray(),
+    })
+    {
+        var refused = false;
+        try { await agent.ReportUsageAsync(bad); } catch (ArgumentException) { refused = true; }
+        Assert(refused, "A wrong usage record must be refused before it is sent");
+    }
+    Assert(usage.Seen.Count == 1, "A wrong usage record was sent");
+}
+Console.WriteLine("[PASS] Test 5: Usage reports verified");
+
+Console.WriteLine("All 5 C# OSAP SDK tests passed.");
+
+sealed class UsageHandler : HttpMessageHandler
+{
+    public List<string> Seen { get; } = [];
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Seen.Add($"{request.Method} {request.RequestUri!.AbsolutePath} {await request.Content!.ReadAsStringAsync(cancellationToken)}");
+        return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent("""{"accepted":2,"already_known":0}""") };
+    }
+}

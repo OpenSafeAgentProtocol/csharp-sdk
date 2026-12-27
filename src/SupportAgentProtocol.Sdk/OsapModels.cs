@@ -33,6 +33,54 @@ public sealed class OsapActionProposal
     public string IdempotencyKey { get; init; } = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
 }
 
+/// <summary>How much an agent used, as numbers (OSAP v1.2). It has no field for a prompt or an answer.</summary>
+public sealed class OsapUsageRecord
+{
+    /// <summary>The agent's own ID for this record. Keep it when you send the record again: each ID counts once.</summary>
+    [JsonPropertyName("id")]
+    public required string Id { get; init; }
+
+    /// <summary>When it happened. Now, if left out.</summary>
+    [JsonPropertyName("at"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? At { get; init; }
+
+    /// <summary>Needed with tokens.</summary>
+    [JsonPropertyName("model"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Model { get; init; }
+
+    /// <summary>All input tokens, including those read from a cache.</summary>
+    [JsonPropertyName("tokens_in"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? TokensIn { get; init; }
+
+    [JsonPropertyName("tokens_out"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? TokensOut { get; init; }
+
+    [JsonPropertyName("tokens_cached"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? TokensCached { get; init; }
+
+    [JsonPropertyName("work_seconds"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? WorkSeconds { get; init; }
+
+    [JsonPropertyName("investigations"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? Investigations { get; init; }
+
+    internal void Check()
+    {
+        if (string.IsNullOrWhiteSpace(Id))
+        {
+            throw new ArgumentException("Every usage record needs an ID of your own. Keep it when you send the record again.");
+        }
+        if ((TokensIn ?? TokensOut ?? TokensCached) is not null && string.IsNullOrWhiteSpace(Model))
+        {
+            throw new ArgumentException("A usage record with tokens needs a model.");
+        }
+        if (TokensIn is null && TokensOut is null && WorkSeconds is null && Investigations is null)
+        {
+            throw new ArgumentException("A usage record needs tokens, work seconds or investigations.");
+        }
+    }
+}
+
 public class OsapException : Exception
 {
     public int StatusCode { get; }

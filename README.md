@@ -1,12 +1,12 @@
 # Support Agent Protocol — C# / .NET SDK (`SupportAgentProtocol.Sdk`)
 
-Zero-dependency Apache-2.0 **.NET / C# SDK** for making any Support or SRE AI agent built with **Microsoft Agent Framework**, **Semantic Kernel**, **Azure Functions**, or **ASP.NET Core** **OSAP v1.0 Level 2/3 compliant**.
+Zero-dependency Apache-2.0 **.NET / C# SDK** for making any Support or SRE AI agent built with **Microsoft Agent Framework**, **Semantic Kernel**, **Azure Functions**, or **ASP.NET Core** **OSAP v1.2 Level 2/3 compliant**.
 
 ## Features
 * **Zero third-party dependencies** — pure `System.Text.Json`, `System.Security.Cryptography`, and `System.Net.Http`.
 * **Cross-language SHA-256 parity** — `OsapManifest.ComputeFingerprint()` matches `python-sdk` and `typescript-sdk` byte-for-byte.
 * **Per-agent authentication** — OIDC workload Bearer token (Entra Managed Identity / FIC), revocable per-agent Bearer token, or timed per-agent HMAC-SHA256 + timestamp + replay nonce.
-* **6 agent-side wire operations** — `AcquireLeaseAsync`, `ReleaseLeaseAsync`, `SubmitFindingAsync` (by `caseReference` or `targetResource`), `ProposeActionAsync`, `HandoffCapsuleAsync`, and `GetTrustReceiptAsync`.
+* **9 agent-side wire operations** — `AcquireLeaseAsync`, `ReleaseLeaseAsync`, `SubmitFindingAsync` (by `caseReference` or `targetResource`), `ProposeActionAsync`, `GetPermitStatusAsync`, `ReportDoneAsync`, `ReportUsageAsync`, `HandoffCapsuleAsync`, and `GetTrustReceiptAsync`.
 * **Fail-safe error handling** — typed `OsapContainedException` (auto-halts client on `403 CONTAINED`), `OsapStaleFenceException`, `OsapLockConflictException`, and `OsapRawShellForbiddenException`.
 
 ## Quickstart
@@ -58,6 +58,20 @@ if (OsapClient.MayChangeNow(status.RootElement))
     await client.ReportDoneAsync(permitId, "Restarted it.");                       // the access closes at once
 }
 ```
+
+## Say How Much Your Agent Used (v1.2)
+
+Optional. It lets a company follow all its agents and set a limit. The records hold numbers only, never prompts or answers.
+
+```csharp
+using var saved = await client.ReportUsageAsync(
+[
+    new() { Id = "call-7f3a", At = DateTimeOffset.UtcNow, Model = "example-model", TokensIn = 5200, TokensOut = 900, TokensCached = 4000 },
+    new() { Id = "job-1042", At = DateTimeOffset.UtcNow, WorkSeconds = 640, Investigations = 1 },
+]);   // {"accepted": 2, "already_known": 0}
+```
+
+Give each record an ID of your own. After an error or a timeout, send the same records again: each ID counts once. If your agent runs in the customer's cloud, OpenTelemetry is the better way, because the customer can check those numbers. See [OSAP v1.2](https://github.com/supportagentprotocol/specification/blob/main/spec/OSAP-v1.2.md).
 
 ## Build & Test
 
