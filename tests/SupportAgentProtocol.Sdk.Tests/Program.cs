@@ -198,7 +198,89 @@ using (var agent = new OsapClient("https://control-plane.example.com", "t1", "or
 }
 Console.WriteLine("[PASS] Test 5: Usage reports verified");
 
-Console.WriteLine("All 5 C# OSAP SDK tests passed.");
+// Test 6: Outcomes (v1.3): the list is read to the end or not at all, and an older status changes nothing
+string Status(string actuation = "act_01", int revision = 3, string outcome = "unknown", string hold = "true", string caseRef = "case_42", int evidence = 1, string more = "")
+    => $$"""{"profile":"osap.outcome.v1","case_reference":"{{caseRef}}","business_operation_id":"op_01","proposal_id":"prop_01","actuation_id":"{{actuation}}","attempt_ids":["try_01"],"revision":{{revision}},"evidence_version":{{evidence}},"execution_outcome":"{{outcome}}","hold_active":{{hold}},"risk_acceptance":"none","capabilities":{"find":true,"refuses_repeat":false,"result":true,"state":false}{{more}}}""";
+string Page(string operations = "", string more = "") => $$"""{"profile":"osap.outcome.v1","operations":[{{operations}}]{{more}}}""";
+JsonElement Json(string text) => JsonDocument.Parse(text).RootElement.Clone();
+var outcomes = new ScriptedHandler();
+using (var http = new HttpClient(outcomes))
+using (var agent = new OsapClient("https://control-plane.example.com", "t1", "orders-sre", oidcBearerToken: "own", httpClient: http))
+{
+    var (firstPage, lastPage) = ((200, Page(Status(), ",\"next_cursor\":\"c1\"")), (200, Page(Status("act_02"))));
+    var expired = (410, """{"code":"CURSOR_EXPIRED","message":"Start again."}""");
+    async Task<T> Ask<T>(Func<Task<T>> call, params (int, string)[] answers)
+    {
+        outcomes.Load(answers);
+        var result = await call();
+        Assert(outcomes.Left == 0, "An answer was not asked for");
+        return result;
+    }
+    Task<IReadOnlyList<JsonElement>> List() => agent.ListOpenOperationsAsync("case_42");
+    async Task<string> Refused<T>(Func<Task<T>> call, params (int, string)[] answers)
+    {
+        try { await Ask(call, answers); } catch (OsapException refused) { return refused.ErrorCode; }
+        return "nothing";
+    }
+
+    Assert((await Ask(List, (200, Page()))).Count == 0, "An empty page with the profile says that nothing is open");
+    Assert(string.Join(",", (await Ask(List, firstPage, lastPage)).Select(o => o.GetProperty("actuation_id").GetString())) == "act_01,act_02", "Expected the operations of both pages");
+    Assert(outcomes.Seen[1] == """POST /osap/v1/t1/operations/list {"case_reference":"case_42","include_resolved":false,"limit":25,"cursor":"c1"}""", $"Unexpected request: {outcomes.Seen[1]}");
+    Assert((await Ask(List, firstPage, expired, firstPage, lastPage)).Count == 2 && !outcomes.Seen[2].Contains("cursor"), "An expired cursor starts the list again");
+    foreach (var broken in new (int, string)[][]
+    {
+        [(200, """{"operations":[]}""")], [(200, "{}")], [(200, "[]")], [(200, """{"profile":"osap.outcome.v2","operations":[]}""")], [(200, """{"profile":"osap.outcome.v1","operations":null}""")],
+        [(200, Page(more: ",\"next_cursor\":null"))], [(200, Page(Status(hold: "false")))], [firstPage, (200, """{"operations":[]}""")], [firstPage, firstPage], [firstPage, (200, Page(more: ",\"next_cursor\":\"c1\""))],
+        [(200, Page(Status("act_02") + "," + Status()))], [(200, Page(Status(caseRef: "case_43")))], [firstPage, expired, firstPage, expired, firstPage, expired],
+    })
+    {
+        Assert(await Refused(List, broken) == "UNRELIABLE_OUTCOME", $"This list must not be believed: {broken[^1]}");
+    }
+    foreach (var (code, name) in new[] { (404, "OPERATION_NOT_FOUND"), (410, "CURSOR_EXPIRED"), (503, "OUTCOME_UNAVAILABLE"), (400, "A_CODE_FROM_LATER") })
+    {
+        Assert(await Refused(List, (code, $$"""{"code":"{{name}}","message":""}""")) == name, $"{name} is never an empty list");
+    }
+    Assert(await Refused(List, firstPage, (503, """{"code":"OUTCOME_UNAVAILABLE","message":""}""")) == "OUTCOME_UNAVAILABLE", "Half a list is no list");
+
+    Func<Task<JsonElement>> Read(string? known = null) => () => agent.GetOperationStatusAsync("case_42", "act_01", known is null ? null : Json(known));
+    var settled = Status(revision: 4, outcome: "confirmed_applied", hold: "false", evidence: 2);
+    Assert((await Ask(Read(Status()), (200, settled))).GetProperty("revision").GetInt32() == 4, "A newer status replaces the older one");
+    Assert((await Ask(Read(settled), (200, Status()))).GetProperty("revision").GetInt32() == 4, "An older status changes nothing");
+    Assert((await Ask(Read(), (200, Status(more: ",\"from_later\":1")))).GetProperty("revision").GetInt32() == 3, "An unknown field is no error");
+    foreach (var (wrong, known) in new (string, string?)[] { (Status(evidence: 2), Status()), (Status("act_02"), null), (Status(caseRef: "case_43"), null), ("{}", null) })
+    {
+        Assert(await Refused(Read(known), (200, wrong)) == "UNRELIABLE_OUTCOME", $"This status must not be believed: {wrong}");
+    }
+
+    Task<JsonDocument> Send() => agent.SubmitEvidenceAsync("case_42", "act_01", "ev_01", "n1");
+    using var said = await Ask(Send, (202, """{"profile":"osap.outcome.v1","actuation_id":"act_01","submission_id":"n1","status":"accepted_for_review"}"""));
+    Assert(outcomes.Seen[0] == """POST /osap/v1/t1/operations/evidence {"case_reference":"case_42","actuation_id":"act_01","evidence_ref":"ev_01","submission_id":"n1"}""", $"Unexpected request: {outcomes.Seen[0]}");
+    Assert(await Refused(Send, (202, """{"profile":"osap.outcome.v1","actuation_id":"act_01","submission_id":"n2","status":"accepted_for_review"}""")) == "UNRELIABLE_OUTCOME", "Another submission was confirmed");
+    Assert(await Refused(List, (403, """{"code":"CONTAINED","message":"Stopped."}""")) == "CONTAINED" && agent.IsContained, "A stopped agent reads nothing more");
+}
+Console.WriteLine("[PASS] Test 6: Outcomes verified");
+
+Console.WriteLine("All 6 C# OSAP SDK tests passed.");
+
+sealed class ScriptedHandler : HttpMessageHandler
+{
+    private Queue<(int Code, string Body)> _answers = new();
+    public List<string> Seen { get; } = [];
+    public int Left => _answers.Count;
+
+    public void Load(IEnumerable<(int, string)> answers)
+    {
+        _answers = new(answers);
+        Seen.Clear();
+    }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Seen.Add($"{request.Method} {request.RequestUri!.AbsolutePath} {await request.Content!.ReadAsStringAsync(cancellationToken)}");
+        var (code, body) = _answers.Dequeue();
+        return new HttpResponseMessage((System.Net.HttpStatusCode)code) { Content = new StringContent(body) };
+    }
+}
 
 sealed class UsageHandler : HttpMessageHandler
 {
