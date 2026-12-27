@@ -5,10 +5,10 @@
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <PackageId>SupportAgentProtocol.Sdk</PackageId>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <Authors>Support Agent Protocol Maintainers</Authors>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <Description>Zero-dependency .NET SDK for the Open Support Agent Protocol (OSAP v1.0).</Description>
+    <Description>Zero-dependency .NET SDK for the Open Support Agent Protocol (OSAP).</Description>
     <RepositoryUrl>https://github.com/supportagentprotocol/csharp-sdk</RepositoryUrl>
   </PropertyGroup>
 </Project>
