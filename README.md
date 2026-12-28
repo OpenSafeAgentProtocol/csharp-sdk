@@ -1,6 +1,6 @@
 # Open Safe Agent Protocol — C# / .NET SDK (`OpenSafeAgentProtocol.Sdk`)
 
-Zero-dependency Apache-2.0 **.NET / C# SDK** for making any Support or SRE AI agent built with **Microsoft Agent Framework**, **Semantic Kernel**, **Azure Functions**, or **ASP.NET Core** **OSAP v1.3 Level 2/3 compliant**.
+Zero-dependency **.NET / C# SDK** for making any Support or SRE AI agent built with **Microsoft Agent Framework**, **Semantic Kernel**, **Azure Functions**, or **ASP.NET Core** **OSAP v1.3 Level 2/3 compliant**.
 
 ## Install
 
@@ -110,3 +110,7 @@ No control plane has implemented this part yet, and interoperability is not test
 dotnet build src/OpenSafeAgentProtocol.Sdk/OpenSafeAgentProtocol.Sdk.csproj
 dotnet run --project tests/OpenSafeAgentProtocol.Sdk.Tests/OpenSafeAgentProtocol.Sdk.Tests.csproj
 ```
+
+## License
+
+[MITNC-1.0](LICENSE): MIT-style rights for everyone except Anthropic, PBC and its affiliates, as the license defines them. It is source-available and not an OSI-approved open source license. Copies that were released under Apache 2.0 before, such as version 1.3.0 of the SDKs, stay under Apache 2.0.
