@@ -7,6 +7,6 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\SupportAgentProtocol.Sdk\SupportAgentProtocol.Sdk.csproj" />
+    <ProjectReference Include="..\..\src\OpenSafeAgentProtocol.Sdk\OpenSafeAgentProtocol.Sdk.csproj" />
   </ItemGroup>
 </Project>

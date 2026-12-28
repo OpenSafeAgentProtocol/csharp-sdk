@@ -1,4 +1,4 @@
-# Support Agent Protocol — C# / .NET SDK (`SupportAgentProtocol.Sdk`)
+# Open Safe Agent Protocol — C# / .NET SDK (`OpenSafeAgentProtocol.Sdk`)
 
 Zero-dependency Apache-2.0 **.NET / C# SDK** for making any Support or SRE AI agent built with **Microsoft Agent Framework**, **Semantic Kernel**, **Azure Functions**, or **ASP.NET Core** **OSAP v1.3 Level 2/3 compliant**.
 
@@ -12,7 +12,7 @@ Zero-dependency Apache-2.0 **.NET / C# SDK** for making any Support or SRE AI ag
 ## Quickstart
 
 ```csharp
-using SupportAgentProtocol.Sdk;
+using OpenSafeAgentProtocol.Sdk;
 
 var manifest = OsapManifest.Create(
     agentId: "contoso.orders-sre",
@@ -71,7 +71,7 @@ using var saved = await client.ReportUsageAsync(
 ]);   // {"accepted": 2, "already_known": 0}
 ```
 
-Give each record an ID of your own. After an error or a timeout, send the same records again: each ID counts once. If your agent runs in the customer's cloud, OpenTelemetry is the better way, because the customer can check those numbers. See [OSAP v1.2](https://github.com/supportagentprotocol/specification/blob/main/spec/OSAP-v1.2.md).
+Give each record an ID of your own. After an error or a timeout, send the same records again: each ID counts once. If your agent runs in the customer's cloud, OpenTelemetry is the better way, because the customer can check those numbers. See [OSAP v1.2](https://github.com/OpenSafeAgentProtocol/specification/blob/main/spec/OSAP-v1.2.md).
 
 ## Did My Change Happen? (v1.3)
 
@@ -94,11 +94,11 @@ using var saved = await client.SubmitEvidenceAsync("case_42", "act_01", evidence
 - **No answer permits a retry.** While the outcome is open, wait and read again. This SDK has no function that says you may send a change again.
 - An older status never replaces a newer one. The same revision with other content throws.
 
-No control plane has implemented this part yet, and interoperability is not tested. See [OSAP v1.3](https://github.com/supportagentprotocol/specification/blob/main/spec/OSAP-v1.3.md).
+No control plane has implemented this part yet, and interoperability is not tested. See [OSAP v1.3](https://github.com/OpenSafeAgentProtocol/specification/blob/main/spec/OSAP-v1.3.md).
 
 ## Build & Test
 
 ```bash
-dotnet build src/SupportAgentProtocol.Sdk/SupportAgentProtocol.Sdk.csproj
-dotnet run --project tests/SupportAgentProtocol.Sdk.Tests/SupportAgentProtocol.Sdk.Tests.csproj
+dotnet build src/OpenSafeAgentProtocol.Sdk/OpenSafeAgentProtocol.Sdk.csproj
+dotnet run --project tests/OpenSafeAgentProtocol.Sdk.Tests/OpenSafeAgentProtocol.Sdk.Tests.csproj
 ```
