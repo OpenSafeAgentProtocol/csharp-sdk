@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace SupportAgentProtocol.Sdk;
+namespace OpenSafeAgentProtocol.Sdk;
 
 public sealed class OsapClient : IDisposable
 {

@@ -14,5 +14,5 @@ jobs:
         with:
           dotnet-version: "9.0.x"
       - run: |
-          dotnet build src/SupportAgentProtocol.Sdk/SupportAgentProtocol.Sdk.csproj -c Release
-          dotnet run --project tests/SupportAgentProtocol.Sdk.Tests/SupportAgentProtocol.Sdk.Tests.csproj -c Release
+          dotnet build src/OpenSafeAgentProtocol.Sdk/OpenSafeAgentProtocol.Sdk.csproj -c Release
+          dotnet run --project tests/OpenSafeAgentProtocol.Sdk.Tests/OpenSafeAgentProtocol.Sdk.Tests.csproj -c Release

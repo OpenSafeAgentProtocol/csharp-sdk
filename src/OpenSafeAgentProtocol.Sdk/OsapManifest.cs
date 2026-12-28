@@ -4,7 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SupportAgentProtocol.Sdk;
+namespace OpenSafeAgentProtocol.Sdk;
 
 public sealed class OsapManifest
 {

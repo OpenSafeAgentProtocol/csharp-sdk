@@ -3,7 +3,7 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using SupportAgentProtocol.Sdk;
+using OpenSafeAgentProtocol.Sdk;
 
 static void Assert(bool cond, string message)
 {
