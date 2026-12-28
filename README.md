@@ -2,6 +2,14 @@
 
 Zero-dependency Apache-2.0 **.NET / C# SDK** for making any Support or SRE AI agent built with **Microsoft Agent Framework**, **Semantic Kernel**, **Azure Functions**, or **ASP.NET Core** **OSAP v1.3 Level 2/3 compliant**.
 
+## Install
+
+```sh
+dotnet add package OpenSafeAgentProtocol.Sdk
+```
+
+Needs .NET 9 or newer. The package: [`OpenSafeAgentProtocol.Sdk`](https://www.nuget.org/packages/OpenSafeAgentProtocol.Sdk) at NuGet.
+
 ## Features
 * **Zero third-party dependencies** — pure `System.Text.Json`, `System.Security.Cryptography`, and `System.Net.Http`.
 * **Cross-language SHA-256 parity** — `OsapManifest.ComputeFingerprint()` matches `python-sdk` and `typescript-sdk` byte-for-byte.
